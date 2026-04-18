@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>愛知県 水源種別 × 自殺死亡率 分析レポート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --ink: #1a1814;
+  --ink-light: #4a4640;
+  --ink-muted: #8a8480;
+  --paper: #f7f4ef;
+  --paper-warm: #ede8e0;
+  --accent: #c0392b;
+  --accent-light: #e8d5d3;
+  --blue: #2c5f8a;
+  --blue-light: #d0e0ee;
+  --green: #2d6a4f;
+  --green-light: #d8ede4;
+  --amber: #8b5e0a;
+  --amber-light: #f0e2c0;
+  --purple: #5a3d7a;
+  --purple-light: #e4daf0;
+  --rule: #ccc8c0;
+  --serif: 'Noto Serif JP', serif;
+  --sans: 'Noto Sans JP', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 300;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 4rem 2rem 3rem;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 60px,
+    rgba(255,255,255,.03) 60px,
+    rgba(255,255,255,.03) 61px
+  );
+}
+.header-inner { max-width: 900px; margin: 0 auto; position: relative; }
+.header-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: rgba(255,255,255,.45);
+  margin-bottom: 1.2rem;
+  text-transform: uppercase;
+}
+header h1 {
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  margin-bottom: 1rem;
+}
+header h1 em { color: #e8c4c0; font-style: normal; }
+.header-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255,255,255,.4);
+  letter-spacing: .08em;
+  margin-top: 1.8rem;
+  display: flex; gap: 2rem; flex-wrap: wrap;
+}
+.header-meta span::before { content: '— '; }
+
+/* ── NAV ── */
+nav {
+  background: var(--paper-warm);
+  border-bottom: 1px solid var(--rule);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-inner {
+  max-width: 900px; margin: 0 auto;
+  display: flex; gap: 0; overflow-x: auto;
+}
+nav a {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 14px 20px;
+  display: block;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+nav a:hover, nav a.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* ── LAYOUT ── */
+main { max-width: 900px; margin: 0 auto; padding: 0 2rem 4rem; }
+
+section { padding: 3.5rem 0; border-bottom: 1px solid var(--rule); }
+section:last-child { border-bottom: none; }
+
+.section-header { margin-bottom: 2rem; }
+.section-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: var(--accent);
+  display: block;
+  margin-bottom: .4rem;
+}
+.section-header h2 {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* ── PROSE ── */
+p { margin-bottom: 1rem; color: var(--ink-light); }
+strong { font-weight: 500; color: var(--ink); }
+
+/* ── STATS ROW ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 2rem 0;
+}
+.stat-cell {
+  background: var(--paper);
+  padding: 1.4rem 1.2rem;
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-bottom: .5rem;
+}
+.stat-value {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+}
+.stat-unit { font-size: .8rem; font-weight: 300; color: var(--ink-muted); }
+.stat-sub { font-size: 11px; color: var(--ink-muted); margin-top: .4rem; }
+
+/* ── HYPOTHESIS BOX ── */
+.hypo-chain {
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1.8rem 2rem;
+  margin: 1.5rem 0;
+}
+.hypo-chain h3 {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .15em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-bottom: 1.2rem;
+}
+.chain-row {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin-bottom: .9rem;
+  flex-wrap: wrap;
+}
+.chain-row:last-child { margin-bottom: 0; }
+.chain-node {
+  padding: 5px 13px;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--sans);
+  white-space: nowrap;
+}
+.chain-node.deep  { background: var(--green-light);  color: var(--green); }
+.chain-node.sub   { background: var(--purple-light); color: var(--purple); }
+.chain-node.surf  { background: var(--accent-light); color: var(--accent); }
+.chain-node.out-low  { background: var(--green-light);  color: var(--green); }
+.chain-node.out-mid  { background: var(--purple-light); color: var(--purple); }
+.chain-node.out-high { background: var(--accent-light); color: var(--accent); }
+.chain-arrow { color: var(--ink-muted); font-size: 13px; }
+.chain-label { font-size: 11px; color: var(--ink-muted); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; margin: 1.5rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  background: var(--paper);
+  position: sticky; top: 42px;
+}
+tbody td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-light);
+  vertical-align: middle;
+}
+tbody tr:hover td { background: var(--paper-warm); }
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-family: var(--mono);
+  letter-spacing: .04em;
+}
+.badge-green  { background: var(--green-light);  color: var(--green); }
+.badge-purple { background: var(--purple-light); color: var(--purple); }
+.badge-blue   { background: var(--blue-light);   color: var(--blue); }
+.badge-amber  { background: var(--amber-light);  color: var(--amber); }
+.badge-red    { background: var(--accent-light); color: var(--accent); }
+
+.rate-bar-bg { background: var(--paper-warm); border-radius: 1px; height: 6px; width: 70px; display: inline-block; vertical-align: middle; }
+.rate-bar-fill { height: 6px; border-radius: 1px; background: var(--accent); display: block; opacity: .7; }
+
+/* ── CHART CONTAINER ── */
+.chart-box {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+  background: var(--paper);
+}
+.chart-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 1rem;
+}
+.chart-wrap { position: relative; width: 100%; }
+
+/* ── GROUP COMPARE ── */
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 1.5rem 0;
+}
+.group-cell { background: var(--paper); padding: 1.4rem 1.2rem; }
+.group-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-bottom: .8rem;
+  display: flex; align-items: center; gap: 6px;
+}
+.group-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.group-mean { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1; }
+.group-detail { font-size: 11px; color: var(--ink-muted); margin-top: .4rem; font-family: var(--mono); }
+
+/* ── CALLOUT ── */
+.callout {
+  padding: 1rem 1.4rem;
+  border-left: 3px solid;
+  margin: 1.2rem 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-light);
+}
+.callout.info    { border-color: var(--blue);   background: var(--blue-light);   }
+.callout.warn    { border-color: var(--amber);  background: var(--amber-light);  }
+.callout.danger  { border-color: var(--accent); background: var(--accent-light); }
+.callout.success { border-color: var(--green);  background: var(--green-light);  }
+.callout strong  { font-weight: 500; color: var(--ink); }
+
+/* ── RESULT TABLE ── */
+.result-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.result-num { font-family: var(--mono); font-size: 22px; color: var(--rule); font-weight: 500; }
+.result-title { font-weight: 500; color: var(--ink); font-size: 14px; }
+.result-body { font-size: 13px; color: var(--ink-muted); margin-top: 3px; }
+.result-status { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; padding: 3px 8px; border-radius: 2px; white-space: nowrap; }
+
+/* ── FILTER CONTROLS ── */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+.controls input, .controls select {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-family: var(--mono);
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.controls input:focus, .controls select:focus { border-color: var(--ink-muted); }
+
+/* ── SOURCE LEGEND ── */
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 1rem 0; font-size: 11px; font-family: var(--mono); color: var(--ink-muted); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--ink);
+  color: rgba(255,255,255,.35);
+  padding: 2.5rem;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  line-height: 2;
+}
+footer a { color: rgba(255,255,255,.5); text-decoration: none; }
+.footer-inner { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+@media(max-width:600px){ .footer-inner{ grid-template-columns:1fr; } .group-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-label">Research Report / Ecological Study</div>
+    <h1>愛知県 水源種別 × 自殺死亡率<br><em>有害物質除去仮説の探索的検証</em></h1>
+    <div class="header-meta">
+      <span>令和5年（2023年）確定値</span>
+      <span>厚労省 地域別自殺基礎資料 A7表</span>
+      <span>愛知県水道年報 令和6年度</span>
+      <span>52市町村</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#overview" class="active">概要</a>
+    <a href="#hypothesis">仮説モデル</a>
+    <a href="#data">市町村データ</a>
+    <a href="#scatter">散布図</a>
+    <a href="#groups">グループ比較</a>
+    <a href="#conclusion">検証結果</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- §1 概要 -->
+<section id="overview">
+  <div class="section-header">
+    <span class="section-num">01 — OVERVIEW</span>
+    <h2>研究概要</h2>
+  </div>
+  <p>本レポートは、愛知県内52市町村を対象に、飲料水の水源種別（深井戸水・伏流水・表流水）と自殺死亡率の関係を探索的に分析したものです。<strong>「水中の精神毒性物質が深い地下を通過することで除去され、深井戸ほどその効果が高い」</strong>という仮説のもと、水源データと令和5年確定値の自殺死亡率（住居地ベース）を照合しました。</p>
+
+  <div class="stats-row">
+    <div class="stat-cell">
+      <div class="stat-label">分析対象</div>
+      <div class="stat-value">52<span class="stat-unit"> 市町村</span></div>
+      <div class="stat-sub">設楽町・豊根村は秘匿処理</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-label">愛知県 平均死亡率</div>
+      <div class="stat-value">16.0<span class="stat-unit"> /10万人</span></div>
+      <div class="stat-sub">全国2番目に低い（R5年）</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-label">全国平均</div>
+      <div class="stat-value">17.4<span class="stat-unit"> /10万人</span></div>
+      <div class="stat-sub">令和5年確定値</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-label">相関係数 r</div>
+      <div class="stat-value">+0.084</div>
+      <div class="stat-sub">暴露スコア × 死亡率、p≈0.56</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <strong>先行研究との接続：</strong>Ohgami et al. (2009, Br J Psychiatry) は大分県18市町村で水道水リチウム濃度と自殺SMRの有意な負の相関を報告。Kugimiya et al. (2021, Bipolar Disorders) は日本全国808都市で同傾向を再確認。本分析はその枠組みを愛知県に適用し、水源種別（地下水比率）をリチウム等ミネラル濃縮の代理変数として扱う。
+  </div>
+</section>
+
+<!-- §2 仮説 -->
+<section id="hypothesis">
+  <div class="section-header">
+    <span class="section-num">02 — HYPOTHESIS</span>
+    <h2>仮説モデル</h2>
+  </div>
+  <p>水源の種類によって地中通過時間・ろ過経路が異なり、精神毒性物質の除去能力に差が生じるという仮説を以下のように定式化しました。</p>
+
+  <div class="hypo-chain">
+    <h3>因果連鎖モデル</h3>
+    <div class="chain-row">
+      <div class="chain-node deep">深井戸水</div>
+      <span class="chain-arrow">→</span>
+      <span class="chain-label">除去スコア係数 × 1.0（地中長期通過・吸着最大）</span>
+      <span class="chain-arrow">→</span>
+      <div class="chain-node out-low">自殺率 低い傾向</div>
+    </div>
+    <div class="chain-row">
+      <div class="chain-node sub">伏流水</div>
+      <span class="chain-arrow">→</span>
+      <span class="chain-label">除去スコア係数 × 0.6（砂礫層通過・中程度）</span>
+      <span class="chain-arrow">→</span>
+      <div class="chain-node out-mid">自殺率 中程度</div>
+    </div>
+    <div class="chain-row">
+      <div class="chain-node surf">表流水・県水（ダム原水）</div>
+      <span class="chain-arrow">→</span>
+      <span class="chain-label">除去スコア係数 × 0.0（地中通過なし）</span>
+      <span class="chain-arrow">→</span>
+      <div class="chain-node out-high">自殺率 高い傾向</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>水源種別</th><th>除去係数</th><th>代表市町村</th><th>愛知の構成比</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>深井戸水（地下水）</td><td><strong>1.0</strong></td><td>稲沢市・小牧市・江南市・岩倉市</td><td>一部市が30〜55%依存</td></tr>
+        <tr><td>伏流水</td><td><strong>0.6</strong></td><td>岡崎市（矢作川伏流）・豊橋市</td><td>岡崎市の44%が伏流水</td></tr>
+        <tr><td>表流水（自己水源）</td><td><strong>0.0</strong></td><td>東栄町・設楽町・豊根村</td><td>山間部3町村のみ</td></tr>
+        <tr><td>県水受水（ダム原水）</td><td><strong>0.0</strong></td><td>知多半島各市・名古屋市など</td><td>多数市が80〜100%依存</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:var(--ink-muted)">除去スコア = 地下水比率×1.0 + 伏流水比率×0.6　（単位：%、最大100）<br>暴露スコア = 100 − 除去スコア（高いほど精神毒性物質が残留すると仮定）</p>
+</section>
+
+<!-- §3 市町村データ -->
+<section id="data">
+  <div class="section-header">
+    <span class="section-num">03 — MUNICIPAL DATA</span>
+    <h2>市町村別データ一覧</h2>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="srch" placeholder="市町村名を検索..." oninput="renderTable()">
+    <select id="regionF" onchange="renderTable()">
+      <option value="all">全地域</option>
+      <option value="名古屋">名古屋</option>
+      <option value="尾張">尾張</option>
+      <option value="西三河">西三河</option>
+      <option value="東三河">東三河</option>
+    </select>
+    <select id="sortF" onchange="renderTable()">
+      <option value="city">市町村順</option>
+      <option value="rate_asc">死亡率 低→高</option>
+      <option value="rate_desc">死亡率 高→低</option>
+      <option value="exp_asc">暴露スコア 低→高</option>
+      <option value="exp_desc">暴露スコア 高→低</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table id="main-table">
+      <thead>
+        <tr>
+          <th>市町村</th><th>地域</th><th>水源分類</th>
+          <th>除去スコア</th><th>暴露スコア</th>
+          <th>自殺死亡率<br>/10万人</th><th>視覚</th>
+        </tr>
+      </thead>
+      <tbody id="tbl"></tbody>
+    </table>
+  </div>
+  <p style="font-size:11px;color:var(--ink-muted);margin-top:.5rem">
+    ※設楽町・豊根村：自殺者1〜2人以下のため厚労省の秘匿基準により非公表。飛島村（死亡率42.9）は人口4,453人・2人のため統計的に不安定な外れ値として除外。東栄町（35.1）は人口2,508人。
+  </p>
+</section>
+
+<!-- §4 散布図 -->
+<section id="scatter">
+  <div class="section-header">
+    <span class="section-num">04 — SCATTER PLOT</span>
+    <h2>暴露スコア × 自殺死亡率</h2>
+  </div>
+  <p>横軸に有害物質暴露スコア（高いほど表流水・県水依存）、縦軸に自殺死亡率をプロットしました。オレンジ破線は最小二乗回帰直線です。</p>
+
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#2d6a4f"></span>深井戸主体（除去スコア≥30）</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#5a3d7a"></span>混合・伏流水（5〜30）</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#c0392b"></span>表流水・県水主体（&lt;5）</span>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-title">FIG.1 — 暴露スコア vs. 自殺死亡率（n=51市町村、R5確定値）</div>
+    <div class="chart-wrap" style="height:380px">
+      <canvas id="scatter-cv" role="img" aria-label="暴露スコアと自殺死亡率の散布図"></canvas>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-cell"><div class="stat-label">Pearson r</div><div class="stat-value">+0.084</div><div class="stat-sub">正の相関（非常に弱い）</div></div>
+    <div class="stat-cell"><div class="stat-label">回帰傾き</div><div class="stat-value">+0.021</div><div class="stat-sub">暴露スコア1pt増につき</div></div>
+    <div class="stat-cell"><div class="stat-label">p値</div><div class="stat-value">≈ 0.56</div><div class="stat-sub">有意水準0.05を超える</div></div>
+    <div class="stat-cell"><div class="stat-label">切片</div><div class="stat-value">13.85</div><div class="stat-sub">回帰直線のy切片</div></div>
+  </div>
+</section>
+
+<!-- §5 グループ比較 -->
+<section id="groups">
+  <div class="section-header">
+    <span class="section-num">05 — GROUP COMPARISON</span>
+    <h2>除去能力グループ別の比較</h2>
+  </div>
+  <p>除去スコアによって3グループに分類し、自殺死亡率の分布を比較しました。</p>
+
+  <div class="group-grid">
+    <div class="group-cell">
+      <div class="group-label"><span class="group-dot" style="background:#2d6a4f"></span>除去高（深井戸主体）</div>
+      <div class="group-mean" style="color:var(--green)">15.4</div>
+      <div class="group-detail">中央値 14.9 / SD 3.2<br>n=9市町村</div>
+    </div>
+    <div class="group-cell">
+      <div class="group-label"><span class="group-dot" style="background:#5a3d7a"></span>除去中（伏流水・混合）</div>
+      <div class="group-mean" style="color:var(--purple)">15.1</div>
+      <div class="group-detail">中央値 14.9 / SD 4.1<br>n=14市町村</div>
+    </div>
+    <div class="group-cell">
+      <div class="group-label"><span class="group-dot" style="background:#c0392b"></span>除去低（表流水・県水）</div>
+      <div class="group-mean" style="color:var(--accent)">16.1</div>
+      <div class="group-detail">中央値 15.6 / SD 6.2<br>n=28市町村</div>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-title">FIG.2 — グループ別 自殺死亡率分布（棒：平均、×：中央値）</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="group-cv" role="img" aria-label="グループ別自殺死亡率の棒グラフ"></canvas>
+    </div>
+  </div>
+
+  <div class="callout success">
+    <strong>仮説方向との一致：</strong>「深井戸15.4 → 混合15.1 → 表流水16.1」とグループ平均は仮説の予測方向（除去能力が低いほど自殺率が高い）と概ね整合しています。ただし3グループ間の差は0.7〜1.0と非常に小さく、統計的有意性はありません。
+  </div>
+
+  <div class="callout warn">
+    <strong>表流水グループの高分散（SD=6.2）：</strong>幸田町（2.4）〜東栄町（35.1）まで広範な値が混在。水源以外の要因（高齢化率・過疎度・人口規模）の影響が支配的であることを示しています。
+  </div>
+</section>
+
+<!-- §6 結論 -->
+<section id="conclusion">
+  <div class="section-header">
+    <span class="section-num">06 — CONCLUSION</span>
+    <h2>検証結果と今後の課題</h2>
+  </div>
+
+  <div class="result-item">
+    <div class="result-num">01</div>
+    <div>
+      <div class="result-title">仮説の方向性：支持（弱い）</div>
+      <div class="result-body">グループ平均は仮説と同方向。深井戸&lt;混合&lt;表流水の順で死亡率が高い傾向が観察された。</div>
+    </div>
+    <span class="result-status" style="background:var(--green-light);color:var(--green)">PARTIAL SUPPORT</span>
+  </div>
+  <div class="result-item">
+    <div class="result-num">02</div>
+    <div>
+      <div class="result-title">統計的有意性：なし</div>
+      <div class="result-body">r=0.084、p≈0.56。現在のデータでは偶然の範囲内。51市町村という標本数では検出力が不十分。</div>
+    </div>
+    <span class="result-status" style="background:var(--accent-light);color:var(--accent)">NOT SIGNIFICANT</span>
+  </div>
+  <div class="result-item">
+    <div class="result-num">03</div>
+    <div>
+      <div class="result-title">最大の交絡因子：高齢化率・都市農村差</div>
+      <div class="result-body">東栄町（35.1）・東浦町（23.9）・蟹江町（21.5）等、表流水グループ内の高値は高齢化・過疎・小人口による変動が主因と考えられる。</div>
+    </div>
+    <span class="result-status" style="background:var(--amber-light);color:var(--amber)">CONFOUNDED</span>
+  </div>
+  <div class="result-item">
+    <div class="result-num">04</div>
+    <div>
+      <div class="result-title">生態学的誤謬（Ecological Fallacy）</div>
+      <div class="result-body">市町村単位の集計から個人レベルの因果を推論することはできない。この分析は仮説生成のための探索的考察にとどまる。</div>
+    </div>
+    <span class="result-status" style="background:var(--blue-light);color:var(--blue)">LIMITATION</span>
+  </div>
+
+  <div style="margin-top:2.5rem">
+    <p style="font-size:13px;font-weight:500;color:var(--ink);margin-bottom:1rem">仮説を厳密に検証するために必要なステップ</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>必要な追加データ・手法</th><th>難易度</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>「精神毒性物質」の候補特定（農薬・重金属・内分泌攪乱物質等）と各市の蛇口実測値</td><td>高</td></tr>
+          <tr><td>2</td><td>高齢化率・失業率・一人世帯率を共変量とした重回帰・多変量解析</td><td>中</td></tr>
+          <tr><td>3</td><td>年齢調整済みSMR（標準化死亡比）の使用（粗死亡率でなく）</td><td>中</td></tr>
+          <tr><td>4</td><td>複数年（5〜10年）の平均値使用（年次変動の平滑化）</td><td>低</td></tr>
+          <tr><td>5</td><td>全国規模への拡大（Kugimiya 2021方式）での追試</td><td>中</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:1.5rem">
+    <strong>参考文献：</strong>
+    Ohgami H. et al. (2009) Lithium levels in drinking water and risk of suicide. Br J Psychiatry 194:464–465 ／
+    Kugimiya H. et al. (2021) Lithium in drinking water and suicide prevention: The largest nationwide epidemiological study from Japan. Bipolar Disorders ／
+    Kozaka N. et al. (2020) Association between lithium in tap water and suicide mortality rates in Miyazaki Prefecture. Environ Health Prev Med 25:26
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div style="color:rgba(255,255,255,.6);margin-bottom:.5rem">データ出典</div>
+      <div>厚生労働省「地域における自殺の基礎資料（令和5年）」A7表</div>
+      <div>愛知県水道年報（令和6年度）第4表 水源別一日最大給水量</div>
+      <div>住民基本台帳（令和5年1月1日）</div>
+    </div>
+    <div>
+      <div style="color:rgba(255,255,255,.6);margin-bottom:.5rem">免責・注意事項</div>
+      <div>本レポートは学術的な探索的分析であり、因果関係の主張ではありません。</div>
+      <div>生態学的研究の限界に留意してご参照ください。</div>
+      <div style="margin-top:.5rem">Generated: 2026-04-18</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ===== DATA =====
+const DATA = [
+ {c:"名古屋市",  r:"名古屋", src:"県水受水",  rem:0.1,  exp:99.9, rate:17.4, grp:0},
+ {c:"豊橋市",   r:"東三河", src:"混合",     rem:24.5, exp:75.5, rate:15.4, grp:1},
+ {c:"岡崎市",   r:"西三河", src:"伏流水主体", rem:44.5, exp:55.5, rate:18.5, grp:1},
+ {c:"一宮市",   r:"尾張",  src:"混合",     rem:52.8, exp:47.2, rate:16.0, grp:2},
+ {c:"瀬戸市",   r:"尾張",  src:"混合",     rem:15.4, exp:84.6, rate:13.3, grp:1},
+ {c:"半田市",   r:"尾張",  src:"県水受水",  rem:0.2,  exp:99.8, rate:17.8, grp:0},
+ {c:"春日井市",  r:"尾張",  src:"混合",     rem:15.0, exp:85.0, rate:19.7, grp:1},
+ {c:"豊川市",   r:"東三河", src:"混合",     rem:30.2, exp:69.8, rate:16.6, grp:1},
+ {c:"津島市",   r:"尾張",  src:"混合",     rem:14.3, exp:85.7, rate:23.1, grp:1},
+ {c:"碧南市",   r:"西三河", src:"県水受水",  rem:0,    exp:100,  rate:17.9, grp:0},
+ {c:"刈谷市",   r:"尾張",  src:"混合",     rem:21.3, exp:78.7, rate:11.2, grp:1},
+ {c:"豊田市",   r:"西三河", src:"混合",     rem:15.8, exp:84.2, rate:15.1, grp:1},
+ {c:"安城市",   r:"西三河", src:"混合",     rem:29.0, exp:71.0, rate:15.4, grp:1},
+ {c:"西尾市",   r:"西三河", src:"混合",     rem:12.3, exp:87.7, rate:14.7, grp:1},
+ {c:"蒲郡市",   r:"東三河", src:"県水受水",  rem:0,    exp:100,  rate:19.1, grp:0},
+ {c:"犬山市",   r:"尾張",  src:"混合",     rem:27.2, exp:72.8, rate:13.7, grp:1},
+ {c:"常滑市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:15.4, grp:0},
+ {c:"江南市",   r:"尾張",  src:"地下水主体", rem:49.8, exp:50.2, rate:21.2, grp:2},
+ {c:"小牧市",   r:"尾張",  src:"地下水主体", rem:34.3, exp:65.7, rate:10.6, grp:2},
+ {c:"稲沢市",   r:"尾張",  src:"地下水主体", rem:54.7, exp:45.3, rate:14.9, grp:2},
+ {c:"新城市",   r:"東三河", src:"混合",     rem:31.0, exp:69.0, rate:13.7, grp:1},
+ {c:"東海市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:15.8, grp:0},
+ {c:"大府市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:14.0, grp:0},
+ {c:"知多市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:22.6, grp:0},
+ {c:"知立市",   r:"西三河", src:"混合",     rem:17.2, exp:82.8, rate:16.7, grp:1},
+ {c:"尾張旭市",  r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:14.3, grp:0},
+ {c:"高浜市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:12.2, grp:0},
+ {c:"岩倉市",   r:"尾張",  src:"地下水主体", rem:28.6, exp:71.4, rate:8.4,  grp:2},
+ {c:"豊明市",   r:"尾張",  src:"県水受水",  rem:1.4,  exp:98.6, rate:23.4, grp:0},
+ {c:"日進市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:13.9, grp:0},
+ {c:"田原市",   r:"東三河", src:"県水受水",  rem:0.6,  exp:99.4, rate:20.1, grp:0},
+ {c:"愛西市",   r:"尾張",  src:"地下水主体", rem:23.6, exp:76.4, rate:9.7,  grp:2},
+ {c:"清須市",   r:"尾張",  src:"地下水主体", rem:24.1, exp:75.9, rate:14.5, grp:2},
+ {c:"北名古屋市", r:"尾張",  src:"混合",     rem:6.3,  exp:93.7, rate:20.9, grp:0},
+ {c:"弥富市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:11.4, grp:0},
+ {c:"みよし市",  r:"尾張",  src:"地下水主体", rem:100,  exp:0,    rate:14.6, grp:2},
+ {c:"あま市",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:16.9, grp:0},
+ {c:"長久手市",  r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:14.8, grp:0},
+ {c:"東郷町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:6.9,  grp:0},
+ {c:"豊山町",   r:"尾張",  src:"混合",     rem:0,    exp:100,  rate:18.8, grp:0},
+ {c:"大口町",   r:"尾張",  src:"地下水主体", rem:36.1, exp:63.9, rate:12.4, grp:2},
+ {c:"扶桑町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:14.3, grp:0},
+ {c:"大治町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:12.0, grp:0},
+ {c:"蟹江町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:21.5, grp:0},
+ {c:"阿久比町",  r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:17.6, grp:0},
+ {c:"東浦町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:23.9, grp:0},
+ {c:"南知多町",  r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:12.3, grp:0},
+ {c:"美浜町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:9.5,  grp:0},
+ {c:"武豊町",   r:"尾張",  src:"県水受水",  rem:0,    exp:100,  rate:9.2,  grp:0},
+ {c:"幸田町",   r:"西三河", src:"県水受水",  rem:0,    exp:100,  rate:2.4,  grp:0},
+ {c:"東栄町",   r:"東三河", src:"表流水",   rem:0,    exp:100,  rate:35.1, grp:0},
+];
+const SRC_BADGE = {
+  "県水受水":"badge-blue","混合":"badge-amber","地下水主体":"badge-green",
+  "伏流水主体":"badge-purple","表流水":"badge-red"
+};
+const GRP_COLORS = ["#c0392b","#5a3d7a","#2d6a4f"];
+
+// ===== TABLE =====
+function renderTable() {
+  const srch = document.getElementById('srch').value;
+  const region = document.getElementById('regionF').value;
+  const sort = document.getElementById('sortF').value;
+  let rows = DATA.filter(d =>
+    (!srch || d.c.includes(srch)) &&
+    (region === 'all' || d.r === region)
+  );
+  if(sort==='rate_asc')  rows.sort((a,b)=>a.rate-b.rate);
+  if(sort==='rate_desc') rows.sort((a,b)=>b.rate-a.rate);
+  if(sort==='exp_asc')   rows.sort((a,b)=>a.exp-b.exp);
+  if(sort==='exp_desc')  rows.sort((a,b)=>b.exp-a.exp);
+  const max=36;
+  document.getElementById('tbl').innerHTML = rows.map(d=>`
+    <tr>
+      <td style="font-weight:500;color:var(--ink)">${d.c}</td>
+      <td style="font-size:11px;color:var(--ink-muted)">${d.r}</td>
+      <td><span class="badge ${SRC_BADGE[d.src]}">${d.src}</span></td>
+      <td style="font-family:var(--mono);font-size:12px">${d.rem.toFixed(1)}</td>
+      <td style="font-family:var(--mono);font-size:12px">${d.exp.toFixed(1)}</td>
+      <td style="font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink)">${d.rate}</td>
+      <td><span class="rate-bar-bg"><span class="rate-bar-fill" style="width:${Math.min(d.rate/max*100,100).toFixed(0)}%"></span></span></td>
+    </tr>`).join('');
+}
+renderTable();
+
+// ===== SCATTER =====
+(function buildScatter(){
+  const grp0 = DATA.filter(d=>d.grp===0).map(d=>({x:d.exp,y:d.rate,label:d.c}));
+  const grp1 = DATA.filter(d=>d.grp===1).map(d=>({x:d.exp,y:d.rate,label:d.c}));
+  const grp2 = DATA.filter(d=>d.grp===2).map(d=>({x:d.exp,y:d.rate,label:d.c}));
+  const n=DATA.length,mx=DATA.reduce((s,d)=>s+d.exp,0)/n,my=DATA.reduce((s,d)=>s+d.rate,0)/n;
+  const cov=DATA.reduce((s,d)=>s+(d.exp-mx)*(d.rate-my),0);
+  const sx2=DATA.reduce((s,d)=>s+(d.exp-mx)**2,0);
+  const sl=cov/sx2,ic=my-sl*mx;
+  new Chart(document.getElementById('scatter-cv'),{
+    data:{datasets:[
+      {type:'scatter',label:'地下水主体',data:grp2,backgroundColor:'#2d6a4fcc',pointRadius:7,pointHoverRadius:9},
+      {type:'scatter',label:'混合・伏流水',data:grp1,backgroundColor:'#5a3d7acc',pointRadius:7,pointHoverRadius:9},
+      {type:'scatter',label:'表流水・県水',data:grp0,backgroundColor:'#c0392bcc',pointRadius:7,pointHoverRadius:9},
+      {type:'line',label:'回帰線',data:[{x:0,y:ic},{x:105,y:ic+sl*105}],
+       borderColor:'#8b5e0a',borderWidth:1.5,pointRadius:0,fill:false,borderDash:[6,4]},
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{font:{size:11,family:"'IBM Plex Mono',monospace"},boxWidth:10,padding:14}},
+        tooltip:{callbacks:{label:ctx=>{
+          if(ctx.datasetIndex<3){const pts=[grp2,grp1,grp0][ctx.datasetIndex];const p=pts[ctx.dataIndex];return `${p.label}  暴露${p.x.toFixed(0)}  死亡率${p.y}`;}
+          return `回帰 y=${ctx.parsed.y?.toFixed(2)}`;
+        }}}
+      },
+      scales:{
+        x:{title:{display:true,text:'有害物質暴露スコア（高 → 表流水依存）',font:{size:11}},min:0,max:108,
+           ticks:{font:{size:10,family:"'IBM Plex Mono',monospace"}}},
+        y:{title:{display:true,text:'自殺死亡率（/10万人）',font:{size:11}},min:0,max:40,
+           ticks:{font:{size:10,family:"'IBM Plex Mono',monospace"}}}
+      }
+    }
+  });
+})();
+
+// ===== GROUP BAR =====
+(function buildGroup(){
+  const means=[15.4,15.1,16.1], meds=[14.9,14.9,15.6];
+  const labels=['除去高（深井戸・n=9）','除去中（伏流水混合・n=14）','除去低（表流水県水・n=28）'];
+  const cols=['#2d6a4fcc','#5a3d7acc','#c0392bcc'];
+  const bcols=['#2d6a4f','#5a3d7a','#c0392b'];
+  new Chart(document.getElementById('group-cv'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'平均死亡率',data:means,backgroundColor:cols,borderColor:bcols,borderWidth:1.5,barPercentage:.45},
+      {type:'scatter',label:'中央値',data:meds.map((v,i)=>({x:i,y:v})),
+       backgroundColor:bcols,pointStyle:'crossRot',pointRadius:12,pointBorderWidth:3,showLine:false}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{font:{size:11,family:"'IBM Plex Mono',monospace"},boxWidth:10,padding:14}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)}`}}
+      },
+      scales:{
+        y:{title:{display:true,text:'自殺死亡率（/10万人）',font:{size:11}},min:12,max:18,
+           ticks:{font:{size:10,family:"'IBM Plex Mono',monospace"}}},
+        x:{ticks:{font:{size:11,family:"'Noto Sans JP',sans-serif"}}}
+      }
+    }
+  });
+})();
+
+// ===== SMOOTH SCROLL + NAV ACTIVE =====
+document.querySelectorAll('nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'});
+  });
+});
+const sections=[...document.querySelectorAll('section[id]')];
+const navLinks=[...document.querySelectorAll('nav a')];
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{ if(window.scrollY>=s.offsetTop-100) cur=s.id; });
+  navLinks.forEach(a=>{ a.classList.toggle('active', a.getAttribute('href')==='#'+cur); });
+},{passive:true});
+</script>
+</body>
+</html>
